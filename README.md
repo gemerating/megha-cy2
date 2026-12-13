@@ -1,6 +1,6 @@
-# Computationally Yours, Tzins
+# megha-cy2
 
-A workspace for the Computationally Yours, Tzins project.
+Computationally Yours, Tzins
 
 ## Project structure
 
