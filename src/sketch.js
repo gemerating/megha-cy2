@@ -15,10 +15,13 @@ const MAX_LEN = 190;
 let WAVE_ALPHA = 227;       // about 89% base opacity
 let GRAIN_ALPHA = 227;
 let WHITE_ALPHA = 255;
+let FIELD_STRENGTH = 0.72;
+let FLOW_SPEED = 0.65;
 let FADE_START = 0.875;     // fade through the last half of the blue section
-let GRAINS = 40000;
+let GRAINS = 20000;
 let GOLDEN_CYCLES = 4;
 let TAN_BEND = [0.7, 1.3];
+let CHROME_STRENGTH = 0.72;
 
 // ---------- golden ratio ----------
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -39,18 +42,72 @@ const STREAK_ACROSS = 0.18;
 const SPECKLE = 0.45;
 const NOISE_START = 0.08;
 const NOISE_FULL = 0.65;
-const GRAIN_SIZE = 0.44;
+let GRAIN_SIZE = 0.22;
 let WHITE_PARTICLE_COUNT = 6000;
 const GRAIN_SPREAD = 10;
 const GRAIN_NEAR_RED = 0.15;
 
 const MODE = 'golden';
+const PALETTE = ['#E65540', '#E8ECC2', '#65A8A6', '#79896D'];
+
+const FULLSCREEN_VERTEX_SHADER = `
+precision highp float;
+attribute vec3 aPosition;
+attribute vec2 aTexCoord;
+varying vec2 vTexCoord;
+void main() {
+  vTexCoord = aTexCoord;
+  gl_Position = vec4(aPosition.xy, 0.0, 1.0);
+}`;
+
+const LIQUID_FIELD_FRAGMENT_SHADER = `
+precision highp float;
+varying vec2 vTexCoord;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uStrength;
+uniform float uFlowSpeed;
+
+void main() {
+  vec2 p = (vTexCoord - 0.5) * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+  float t = uTime * uFlowSpeed;
+
+  vec2 flow = vec2(
+    sin(p.y * 3.6 + t * 0.70 + sin(p.x * 2.4 - t * 0.30)),
+    cos(p.x * 3.0 - t * 0.60 + sin(p.y * 2.8 + t * 0.40))
+  );
+  vec2 q = p + flow * 0.13;
+  float foldA = sin(q.x * 4.1 + sin(q.y * 2.8 + t * 0.55) * 0.8 + t * 0.25);
+  float foldB = cos(q.y * 4.7 - q.x * 1.9 - t * 0.20);
+  float phase = q.x * 1.5 + q.y * 1.2 + foldA * 0.38 + foldB * 0.30 + t * 0.20;
+  float palettePosition = fract(phase * 0.18 + 0.5) * 3.0;
+  float paletteIndex = floor(palettePosition);
+  float paletteBlend = smoothstep(0.12, 0.88, fract(palettePosition));
+  vec3 paletteA = paletteIndex < 1.0 ? vec3(0.902, 0.333, 0.251) :
+                  paletteIndex < 2.0 ? vec3(0.910, 0.925, 0.761) : vec3(0.396, 0.659, 0.651);
+  vec3 paletteB = paletteIndex < 1.0 ? vec3(0.910, 0.925, 0.761) :
+                  paletteIndex < 2.0 ? vec3(0.396, 0.659, 0.651) : vec3(0.475, 0.537, 0.427);
+  vec3 film = mix(paletteA, paletteB, paletteBlend);
+  float broad = 0.5 + 0.5 * sin(phase * 2.2 + foldB);
+  float silver = pow(max(0.0, 1.0 - abs(sin(q.x * 2.3 - q.y * 1.6 + t * 0.16 + foldA * 0.35))), 18.0);
+  float ribbon = pow(max(0.0, cos(q.x * 1.2 + q.y * 0.9 + t * 0.11)), 14.0);
+
+  vec3 cream = vec3(0.910, 0.925, 0.761);
+  vec3 col = mix(cream * 0.24, film, 0.38 + 0.62 * broad * uStrength);
+  col = mix(col, cream, silver * uStrength * 0.30);
+  col = mix(col, vec3(0.475, 0.537, 0.427), ribbon * uStrength * 0.18);
+  col *= 0.58 + uStrength * 0.42;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+let liquidFieldShader;
 
 function setup() {
   const holder = document.getElementById('canvas');
   createCanvas(holder.clientWidth, holder.clientHeight, WEBGL).parent(holder);
   pixelDensity(1);
   frameRate(30);
+  liquidFieldShader = createShader(FULLSCREEN_VERTEX_SHADER, LIQUID_FIELD_FRAGMENT_SHADER);
 
   for (let s = 0; s <= LAYERS; s++) {
     baseCols.push(gradient(s / LAYERS));
@@ -65,11 +122,15 @@ function bindControls() {
     ['cycles', 'cycles-value', value => `${value}`, value => { GOLDEN_CYCLES = Number(value); }],
     ['size', 'size-value', value => `${value}`, value => { SIZE = Number(value); }],
     ['bend', 'bend-value', value => Number(value).toFixed(2), value => { const bend = Number(value); TAN_BEND = [bend * 0.7, bend]; }],
+    ['chrome', 'chrome-value', value => `${value}%`, value => { CHROME_STRENGTH = Number(value) / 100; }],
+    ['field', 'field-value', value => `${value}%`, value => { FIELD_STRENGTH = Number(value) / 100; }],
+    ['flow-speed', 'flow-speed-value', value => `${Number(value).toFixed(2)}×`, value => { FLOW_SPEED = Number(value); }],
     ['wave-opacity', 'wave-opacity-value', value => `${value}%`, value => { WAVE_ALPHA = round(Number(value) * 2.55); }],
     ['grain-opacity', 'grain-opacity-value', value => `${value}%`, value => { GRAIN_ALPHA = round(Number(value) * 2.55); }],
     ['white-opacity', 'white-opacity-value', value => `${value}%`, value => { WHITE_ALPHA = round(Number(value) * 2.55); }],
+    ['grain-size', 'grain-size-value', value => Number(value).toFixed(2), value => { GRAIN_SIZE = Number(value); }],
     ['fade', 'fade-value', value => `${value}%`, value => { FADE_START = Number(value) / 100; }],
-    ['grain', 'grain-value', value => Number(value) === 0 ? 'Off' : `${value}k`, value => { GRAINS = Number(value) * 1000; }],
+    ['grain', 'grain-value', value => grainCountFromControl(value) === 0 ? 'Off' : grainCountFromControl(value).toLocaleString(), value => { GRAINS = grainCountFromControl(value); }],
     ['white-particles', 'white-particles-value', value => Number(value) === 0 ? 'Off' : Number(value).toLocaleString(), value => { WHITE_PARTICLE_COUNT = Number(value); }]
   ];
 
@@ -85,7 +146,7 @@ function bindControls() {
       timer = setTimeout(() => {
         if (inputId === 'white-particles') {
           buildWhiteWhirlpool();
-        } else if (inputId !== 'white-opacity') {
+        } else if (inputId !== 'white-opacity' && inputId !== 'chrome' && inputId !== 'field' && inputId !== 'flow-speed' && inputId !== 'grain-size') {
           newPiece(seed);
         }
       }, 180);
@@ -98,6 +159,11 @@ function bindControls() {
   document.getElementById('save-image').addEventListener('click', () => {
     exportHighResJPG();
   });
+}
+
+function grainCountFromControl(value) {
+  const fraction = Number(value) / 100;
+  return Math.round(80000 * fraction * fraction);
 }
 
 async function exportHighResJPG() {
@@ -242,14 +308,14 @@ function pointOnSheet(t, across) {
   );
 }
 
-function drawWhiteWhirlpool() {
-  const time = frameCount;
+function drawWhiteWhirlpool(time, driftX, driftY) {
+  const particleTime = frameCount;
   noFill();
   strokeWeight(whiteParticlePointSize());
   beginShape(POINTS);
 
   for (const particle of whiteParticles) {
-    const progress = (particle.start + time * particle.speed) % 1;
+    const progress = (particle.start + particleTime * particle.speed) % 1;
     const angle = particle.angle + progress * TWO_PI * 2.6;
     const orbit = 0.035 + progress * 0.38;
     const along = 0.5 + cos(angle) * orbit * 0.62 + progress * 0.06;
@@ -258,14 +324,15 @@ function drawWhiteWhirlpool() {
     const position = pointOnSheet(along, min(across, 1));
 
     if (outside > 0) {
-      const turbulence = (noise(particle.id * 0.013, time * 0.006) - 0.5) * 18 * outside;
+      const turbulence = (noise(particle.id * 0.013, particleTime * 0.006) - 0.5) * 18 * outside;
       position.add(p5.Vector.mult(particle.drift, outside * 58));
       position.add(turbulence, -turbulence * 0.55, turbulence * 0.35);
     }
 
+    const flowed = flowLiquidPoint(position.x, position.y, position.z, time, min(across, 1), driftX, driftY);
     const alpha = WHITE_ALPHA * (0.65 + 0.35 * sin(progress * PI)) * max(0.3, 1 - outside * 0.55);
     stroke(255, alpha);
-    vertex(position.x, position.y, position.z);
+    vertex(flowed.x, flowed.y, flowed.z);
   }
 
   endShape();
@@ -275,8 +342,50 @@ function particlePointSize() {
   return GRAIN_SIZE * pixelDensity();
 }
 
+function liquidChromeColor(baseColor, x, y, z, nx, ny, nz, time) {
+  const grazing = 1 - abs(nz);
+  const flowPhase = x * 0.018 + y * 0.014 + z * 0.024 + time * 0.82 +
+    sin(x * 0.027 - y * 0.021 + time * 0.38) * 1.15;
+  const film = flowPhase + grazing * 2.35 + sin(nz * 2.2 + time * 0.22) * 0.35;
+  const palettePosition = ((film * 0.18 + 0.5) % 1 + 1) % 1 * (PALETTE.length - 1);
+  const paletteIndex = floor(palettePosition);
+  const paletteTint = lerpColor(
+    color(PALETTE[paletteIndex]),
+    color(PALETTE[min(paletteIndex + 1, PALETTE.length - 1)]),
+    palettePosition - paletteIndex
+  );
+
+  const reflection = 0.34 + 0.66 * (0.5 + 0.5 * cos(flowPhase * 0.56 + x * 0.012 - y * 0.009));
+  const mixAmount = CHROME_STRENGTH * (0.38 + grazing * 0.62);
+  const studioA = pow(max(0, cos(y * 0.032 + z * 0.024 + nx * 1.35 - ny * 0.82 + time * 0.52)), 24);
+  const studioB = pow(max(0, 1 - abs(sin(x * 0.013 - y * 0.018 + z * 0.020 + time * 0.31))), 20);
+  const silverGlint = 0.62 * studioA + 0.38 * studioB;
+
+  const shade = 0.42 + reflection * 0.72;
+  const chrome = lerpColor(baseColor, paletteTint, mixAmount);
+  const cream = color(PALETTE[1]);
+  const highlighted = lerpColor(chrome, cream, min(0.42, silverGlint * 0.42));
+  return color(
+    constrain(red(highlighted) * shade, 0, 255),
+    constrain(green(highlighted) * shade, 0, 255),
+    constrain(blue(highlighted) * shade, 0, 255),
+    alpha(baseColor)
+  );
+}
+
 function whiteParticlePointSize() {
   return particlePointSize() * 1.2;
+}
+
+function flowLiquidPoint(x, y, z, time, across, driftX, driftY) {
+  const strength = 0.32 + 0.68 * across;
+  const wave = sin(x * 0.012 + y * 0.009 + z * 0.006 - time * 0.72);
+  const curl = cos(y * 0.014 - x * 0.008 + time * 0.43);
+  return {
+    x: x + wave * 18 * strength + driftX,
+    y: y + curl * 14 * strength + driftY,
+    z: z + wave * 24 * strength + curl * 10 * strength
+  };
 }
 
 // ---------- the waves ----------
@@ -566,8 +675,22 @@ function draw() {
   orbitControl();
   noLights();
   drawingContext.disable(drawingContext.DEPTH_TEST);
+  const chromeTime = millis() * 0.00082;
+
+  shader(liquidFieldShader);
+  liquidFieldShader.setUniform('uResolution', [width, height]);
+  liquidFieldShader.setUniform('uTime', millis() * 0.001);
+  liquidFieldShader.setUniform('uStrength', FIELD_STRENGTH);
+  liquidFieldShader.setUniform('uFlowSpeed', FLOW_SPEED);
+  noStroke();
+  rectMode(CORNER);
+  rect(-1, -1, 2, 2);
+  resetShader();
 
   noStroke();
+  const flowTime = millis() * 0.001 * FLOW_SPEED;
+  const driftX = sin(flowTime * 0.22) * 28;
+  const driftY = cos(flowTime * 0.17) * 18;
 
   for (let i = 0; i < STEPS; i++) {
     const a = samples[i];
@@ -579,20 +702,20 @@ function draw() {
 
     for (let s = 0; s <= LAYERS; s++) {
       const u = s / LAYERS;
+      const baseAx = a.p.x + a.N.x * a.R * u;
+      const baseAy = a.p.y + a.N.y * a.R * u;
+      const baseAz = a.p.z + a.N.z * a.R * u;
+      const baseBx = b.p.x + b.N.x * b.R * u;
+      const baseBy = b.p.y + b.N.y * b.R * u;
+      const baseBz = b.p.z + b.N.z * b.R * u;
+      const pa = flowLiquidPoint(baseAx, baseAy, baseAz, flowTime, u, driftX, driftY);
+      const pb = flowLiquidPoint(baseBx, baseBy, baseBz, flowTime, u, driftX, driftY);
 
-      fill(colorsA[s]);
-      vertex(
-        a.p.x + a.N.x * a.R * u,
-        a.p.y + a.N.y * a.R * u,
-        a.p.z + a.N.z * a.R * u
-      );
+      fill(liquidChromeColor(colorsA[s], pa.x, pa.y, pa.z, a.N.x, a.N.y, a.N.z, chromeTime));
+      vertex(pa.x, pa.y, pa.z);
 
-      fill(colorsB[s]);
-      vertex(
-        b.p.x + b.N.x * b.R * u,
-        b.p.y + b.N.y * b.R * u,
-        b.p.z + b.N.z * b.R * u
-      );
+      fill(liquidChromeColor(colorsB[s], pb.x, pb.y, pb.z, b.N.x, b.N.y, b.N.z, chromeTime));
+      vertex(pb.x, pb.y, pb.z);
     }
 
     endShape();
@@ -607,13 +730,14 @@ function draw() {
 
     const points = bucket.pts;
     for (let k = 0; k < points.length; k += 3) {
-      vertex(points[k], points[k + 1], points[k + 2]);
+      const flowed = flowLiquidPoint(points[k], points[k + 1], points[k + 2], flowTime, 1, driftX, driftY);
+      vertex(flowed.x, flowed.y, flowed.z);
     }
 
     endShape();
   }
 
-  drawWhiteWhirlpool();
+  drawWhiteWhirlpool(flowTime, driftX, driftY);
 }
 
 // N = new piece, S = save PNG (click the canvas first)
@@ -634,7 +758,7 @@ function windowResized() {
 
 // u in 0..1 -> colour along the gradient
 function gradient(u) {
-  const stops = ['#FF0000', '#FFFF00', '#00FF00', '#0000FF', '#0000FF'];
+  const stops = PALETTE;
   const segment = u * (stops.length - 1);
   const i = min(floor(segment), stops.length - 2);
 

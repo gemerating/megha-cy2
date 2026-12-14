@@ -11,9 +11,11 @@ The sliders rebuild the current piece with the selected settings:
 - **Wave cycles:** 4 or 5 cycles per axis
 - **Curve size:** overall scale of the curve
 - **Tangent bend:** strength of the bounded tangent wave
+- **Liquid chrome / full-canvas liquid field:** adjust the iridescent sheen on the wave and the moving gradient behind it
 - **Wave opacity:** opacity of the sheet
 - **Blue fade begins:** where the blue region fades into the black background
-- **Grain density:** number of texture particles (off or 5,000–80,000; default 40,000)
+- **Grain density:** nonlinear slider from off to 80,000 particles, with finer control at low values (default 20,000)
+- **Grain size:** adjustable independently, from 0.02 to 0.60
 - **Wave opacity / grain opacity:** adjust the sheet and its grain independently
 - **White whirlpool density / opacity:** set its particle count (off or up to 20,000) and brightness; white particles are 1.2× the grain size
 
