@@ -11,11 +11,15 @@ The sliders rebuild the current piece with the selected settings:
 - **Wave cycles:** 4 or 5 cycles per axis
 - **Curve size:** overall scale of the curve
 - **Tangent bend:** strength of the bounded tangent wave
-- **Colour opacity:** opacity of the sheet
+- **Wave opacity:** opacity of the sheet
 - **Blue fade begins:** where the blue region fades into the black background
-- **Grain amount:** number of texture particles
+- **Grain density:** number of texture particles (off or 5,000–80,000; default 40,000)
+- **Wave opacity / grain opacity:** adjust the sheet and its grain independently
+- **White whirlpool density / opacity:** set its particle count (off or up to 20,000) and brightness; white particles are 1.2× the grain size
 
-Use **New piece** to generate a new seed and **Save PNG** to export an image. Drag the artwork to orbit the 3D view.
+The preview canvas is square. **Save 300 DPI JPG** exports the same composition at 3,600 × 3,600 with 300 DPI metadata (12 × 12 inches at print size). Use **New piece** to generate a new seed. Drag the artwork to orbit the 3D view.
+
+A white particle whirlpool moves along the sheet and disperses beyond its edge. Its particle size matches the sheet grain.
 
 ## Project structure
 

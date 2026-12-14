@@ -2,16 +2,21 @@
 let samples = [];
 let sheetCols = [];
 let grain = [];
+let whiteParticles = [];
 let baseCols = [];
 let seed;
+const EXPORT_PIXELS = 3600; // 12 inches at 300 DPI
+let exporting = false;
 
 const STEPS = 500;
 const LAYERS = 30;
 let SIZE = 150;
 const MAX_LEN = 190;
-let ALPHA = 227;            // about 89% base opacity
+let WAVE_ALPHA = 227;       // about 89% base opacity
+let GRAIN_ALPHA = 227;
+let WHITE_ALPHA = 255;
 let FADE_START = 0.875;     // fade through the last half of the blue section
-let GRAINS = 120000;
+let GRAINS = 40000;
 let GOLDEN_CYCLES = 4;
 let TAN_BEND = [0.7, 1.3];
 
@@ -34,7 +39,8 @@ const STREAK_ACROSS = 0.18;
 const SPECKLE = 0.45;
 const NOISE_START = 0.08;
 const NOISE_FULL = 0.65;
-const GRAIN_SIZE = 1.0;
+const GRAIN_SIZE = 0.44;
+let WHITE_PARTICLE_COUNT = 6000;
 const GRAIN_SPREAD = 10;
 const GRAIN_NEAR_RED = 0.15;
 
@@ -44,6 +50,7 @@ function setup() {
   const holder = document.getElementById('canvas');
   createCanvas(holder.clientWidth, holder.clientHeight, WEBGL).parent(holder);
   pixelDensity(1);
+  frameRate(30);
 
   for (let s = 0; s <= LAYERS; s++) {
     baseCols.push(gradient(s / LAYERS));
@@ -58,12 +65,15 @@ function bindControls() {
     ['cycles', 'cycles-value', value => `${value}`, value => { GOLDEN_CYCLES = Number(value); }],
     ['size', 'size-value', value => `${value}`, value => { SIZE = Number(value); }],
     ['bend', 'bend-value', value => Number(value).toFixed(2), value => { const bend = Number(value); TAN_BEND = [bend * 0.7, bend]; }],
-    ['opacity', 'opacity-value', value => `${value}%`, value => { ALPHA = round(Number(value) * 2.55); }],
+    ['wave-opacity', 'wave-opacity-value', value => `${value}%`, value => { WAVE_ALPHA = round(Number(value) * 2.55); }],
+    ['grain-opacity', 'grain-opacity-value', value => `${value}%`, value => { GRAIN_ALPHA = round(Number(value) * 2.55); }],
+    ['white-opacity', 'white-opacity-value', value => `${value}%`, value => { WHITE_ALPHA = round(Number(value) * 2.55); }],
     ['fade', 'fade-value', value => `${value}%`, value => { FADE_START = Number(value) / 100; }],
-    ['grain', 'grain-value', value => `${value}k`, value => { GRAINS = Number(value) * 1000; }]
+    ['grain', 'grain-value', value => Number(value) === 0 ? 'Off' : `${value}k`, value => { GRAINS = Number(value) * 1000; }],
+    ['white-particles', 'white-particles-value', value => Number(value) === 0 ? 'Off' : Number(value).toLocaleString(), value => { WHITE_PARTICLE_COUNT = Number(value); }]
   ];
 
-  let rebuildTimer;
+  let timer;
   for (const [inputId, outputId, format, apply] of bindings) {
     const input = document.getElementById(inputId);
     const output = document.getElementById(outputId);
@@ -71,8 +81,14 @@ function bindControls() {
       output.value = format(input.value);
       output.textContent = format(input.value);
       apply(input.value);
-      clearTimeout(rebuildTimer);
-      rebuildTimer = setTimeout(() => newPiece(seed), 180);
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (inputId === 'white-particles') {
+          buildWhiteWhirlpool();
+        } else if (inputId !== 'white-opacity') {
+          newPiece(seed);
+        }
+      }, 180);
     });
   }
 
@@ -80,8 +96,81 @@ function bindControls() {
     newPiece(floor(Math.random() * 1e9));
   });
   document.getElementById('save-image').addEventListener('click', () => {
-    saveCanvas('tzins-wave-' + seed, 'png');
+    exportHighResJPG();
   });
+}
+
+async function exportHighResJPG() {
+  if (exporting) return;
+  exporting = true;
+  const button = document.getElementById('save-image');
+  const oldLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Rendering…';
+
+  const oldDensity = pixelDensity();
+  try {
+    // Keep the logical canvas and camera unchanged; only increase its pixel density.
+    pixelDensity(EXPORT_PIXELS / min(width, height));
+    newPiece(seed);
+    draw();
+
+    const canvas = document.querySelector('#canvas canvas');
+    const jpg = await new Promise((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('JPG export failed')), 'image/jpeg', 0.98);
+    });
+    const taggedJpg = await addJpegDpi(jpg, 300);
+    const url = URL.createObjectURL(taggedJpg);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tzins-wave-${seed}-300dpi.jpg`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    console.error(error);
+    alert('The high-resolution export failed. Try closing other tabs and saving again.');
+  } finally {
+    pixelDensity(oldDensity);
+    exporting = false;
+    newPiece(seed);
+    draw();
+    button.disabled = false;
+    button.textContent = oldLabel;
+  }
+}
+
+async function addJpegDpi(blob, dpi) {
+  const jpg = new Uint8Array(await blob.arrayBuffer());
+  if (jpg[0] !== 0xff || jpg[1] !== 0xd8) throw new Error('Invalid JPEG data');
+
+  let offset = 2;
+  while (offset + 4 < jpg.length && jpg[offset] === 0xff) {
+    const marker = jpg[offset + 1];
+    const length = (jpg[offset + 2] << 8) | jpg[offset + 3];
+    if (marker === 0xe0 && jpg[offset + 4] === 0x4a && jpg[offset + 5] === 0x46 && jpg[offset + 6] === 0x49 && jpg[offset + 7] === 0x46) {
+      jpg[offset + 11] = 1; // JFIF density units: dots per inch
+      jpg[offset + 12] = (dpi >> 8) & 0xff;
+      jpg[offset + 13] = dpi & 0xff;
+      jpg[offset + 14] = (dpi >> 8) & 0xff;
+      jpg[offset + 15] = dpi & 0xff;
+      return new Blob([jpg], { type: 'image/jpeg' });
+    }
+    if (marker === 0xda || marker === 0xd9) break;
+    offset += 2 + length;
+  }
+
+  // Insert a JFIF APP0 segment after SOI when the browser omitted one.
+  const jfif = new Uint8Array([
+    0xff, 0xe0, 0x00, 0x10,
+    0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01,
+    (dpi >> 8) & 0xff, dpi & 0xff, (dpi >> 8) & 0xff, dpi & 0xff,
+    0x00, 0x00
+  ]);
+  const result = new Uint8Array(jpg.length + jfif.length);
+  result.set(jpg.subarray(0, 2), 0);
+  result.set(jfif, 2);
+  result.set(jpg.subarray(2), 2 + jfif.length);
+  return new Blob([result], { type: 'image/jpeg' });
 }
 
 function fadeAt(u) {
@@ -110,6 +199,84 @@ function newPiece(s) {
 
   sampleCurve(axes);
   buildTexture();
+  buildWhiteWhirlpool();
+}
+
+function buildWhiteWhirlpool() {
+  whiteParticles = [];
+  randomSeed(seed + 991);
+  const densityScale = exporting ? pixelDensity() * pixelDensity() : 1;
+  const particleCount = Math.round(WHITE_PARTICLE_COUNT * densityScale);
+
+  for (let i = 0; i < particleCount; i++) {
+    const drift = createVector(randomGaussian(), randomGaussian(), randomGaussian()).normalize();
+    whiteParticles.push({
+      id: i,
+      start: random(),
+      speed: random(0.0012, 0.0022),
+      angle: random(TWO_PI),
+      drift
+    });
+  }
+}
+
+function pointOnSheet(t, across) {
+  const location = ((t % 1) + 1) % 1 * STEPS;
+  const i = floor(location) % STEPS;
+  const j = (i + 1) % STEPS;
+  const blend = location - floor(location);
+  const a = samples[i];
+  const b = samples[j];
+  const radius = lerp(a.R, b.R, blend);
+  const px = lerp(a.p.x, b.p.x, blend);
+  const py = lerp(a.p.y, b.p.y, blend);
+  const pz = lerp(a.p.z, b.p.z, blend);
+  const nx = lerp(a.N.x, b.N.x, blend);
+  const ny = lerp(a.N.y, b.N.y, blend);
+  const nz = lerp(a.N.z, b.N.z, blend);
+
+  return createVector(
+    px + nx * radius * across,
+    py + ny * radius * across,
+    pz + nz * radius * across
+  );
+}
+
+function drawWhiteWhirlpool() {
+  const time = frameCount;
+  noFill();
+  strokeWeight(whiteParticlePointSize());
+  beginShape(POINTS);
+
+  for (const particle of whiteParticles) {
+    const progress = (particle.start + time * particle.speed) % 1;
+    const angle = particle.angle + progress * TWO_PI * 2.6;
+    const orbit = 0.035 + progress * 0.38;
+    const along = 0.5 + cos(angle) * orbit * 0.62 + progress * 0.06;
+    const across = 0.48 + progress * 0.70 + sin(angle) * orbit * 0.32;
+    const outside = max(0, across - 1);
+    const position = pointOnSheet(along, min(across, 1));
+
+    if (outside > 0) {
+      const turbulence = (noise(particle.id * 0.013, time * 0.006) - 0.5) * 18 * outside;
+      position.add(p5.Vector.mult(particle.drift, outside * 58));
+      position.add(turbulence, -turbulence * 0.55, turbulence * 0.35);
+    }
+
+    const alpha = WHITE_ALPHA * (0.65 + 0.35 * sin(progress * PI)) * max(0.3, 1 - outside * 0.55);
+    stroke(255, alpha);
+    vertex(position.x, position.y, position.z);
+  }
+
+  endShape();
+}
+
+function particlePointSize() {
+  return GRAIN_SIZE * pixelDensity();
+}
+
+function whiteParticlePointSize() {
+  return particlePointSize() * 1.2;
 }
 
 // ---------- the waves ----------
@@ -321,7 +488,7 @@ function buildTexture() {
           red(base),
           green(base),
           blue(base),
-          ALPHA * fadeAt(u) * modulation
+          WAVE_ALPHA * fadeAt(u) * modulation
         )
       );
     }
@@ -332,7 +499,9 @@ function buildTexture() {
   const LEVELS = [0.3, 0.6, 1.0];
   const buckets = {};
 
-  for (let g = 0; g < GRAINS; g++) {
+  const densityScale = exporting ? pixelDensity() * pixelDensity() : 1;
+  const grainCount = Math.round(GRAINS * densityScale);
+  for (let g = 0; g < grainCount; g++) {
     let u = 0;
     let tries = 0;
 
@@ -380,7 +549,7 @@ function buildTexture() {
           red(base),
           green(base),
           blue(base),
-          ALPHA * LEVELS[level] * fadeAt(layer / LAYERS)
+          GRAIN_ALPHA * LEVELS[level] * fadeAt(layer / LAYERS)
         ),
         pts: []
       };
@@ -430,7 +599,7 @@ function draw() {
   }
 
   noFill();
-  strokeWeight(GRAIN_SIZE);
+  strokeWeight(particlePointSize());
 
   for (const bucket of grain) {
     stroke(bucket.col);
@@ -443,6 +612,8 @@ function draw() {
 
     endShape();
   }
+
+  drawWhiteWhirlpool();
 }
 
 // N = new piece, S = save PNG (click the canvas first)
@@ -452,7 +623,7 @@ function keyPressed() {
   }
 
   if (key === 's' || key === 'S') {
-    saveCanvas('piece-' + seed, 'png');
+    exportHighResJPG();
   }
 }
 
