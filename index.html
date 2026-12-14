@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <title>TZINS — wave study</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #11110f; color: #e9e4d7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    .layout { min-height: 100vh; display: grid; grid-template-columns: 285px minmax(0, 1fr); }
+    aside { padding: 28px 22px; background: #191916; border-right: 1px solid #38372f; }
+    h1 { margin: 0; font-size: 18px; letter-spacing: .13em; font-weight: 600; }
+    .subtitle { color: #999587; font-size: 12px; margin: 7px 0 28px; }
+    .actions { display: flex; gap: 8px; margin-bottom: 26px; }
+    button { border: 1px solid #827b68; background: #d7c99f; color: #171610; border-radius: 4px; padding: 9px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+    button.secondary { background: transparent; color: #e9e4d7; border-color: #514f45; }
+    .control { margin: 0 0 22px; }
+    .control label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 9px; color: #d9d4c7; }
+    output { color: #cdbd8f; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: #c9b783; }
+    .hint { margin-top: 30px; color: #928f83; line-height: 1.6; font-size: 11px; }
+    #canvas { min-width: 0; min-height: 100vh; height: 100vh; background: #0a0a0a; }
+    #canvas canvas { display: block; }
+    @media (max-width: 700px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid #38372f; padding: 18px; }
+      .subtitle { margin-bottom: 16px; }
+      .actions { margin-bottom: 14px; }
+      .control { margin-bottom: 12px; }
+      .hint { display: none; }
+      #canvas { min-height: 60vh; height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <aside aria-label="Artwork controls">
+      <h1>TZINS / WAVE STUDY</h1>
+      <p class="subtitle">Generative form · adjustable parameters</p>
+      <div class="actions">
+        <button id="new-piece" type="button">New piece</button>
+        <button id="save-image" class="secondary" type="button">Save PNG</button>
+      </div>
+      <div class="control"><label for="cycles">Wave cycles <output id="cycles-value">4</output></label><input id="cycles" type="range" min="4" max="5" step="1" value="4"></div>
+      <div class="control"><label for="size">Curve size <output id="size-value">150</output></label><input id="size" type="range" min="70" max="260" step="5" value="150"></div>
+      <div class="control"><label for="bend">Tangent bend <output id="bend-value">1.00</output></label><input id="bend" type="range" min="0.35" max="1.45" step="0.05" value="1"></div>
+      <div class="control"><label for="opacity">Colour opacity <output id="opacity-value">89%</output></label><input id="opacity" type="range" min="20" max="100" step="1" value="89"></div>
+      <div class="control"><label for="fade">Blue fade begins <output id="fade-value">88%</output></label><input id="fade" type="range" min="50" max="98" step="1" value="88"></div>
+      <div class="control"><label for="grain">Grain amount <output id="grain-value">120k</output></label><input id="grain" type="range" min="10" max="120" step="10" value="120"></div>
+      <p class="hint">Drag on the artwork to orbit the 3D view. Changes rebuild the same piece; “New piece” changes its seed. Use the sliders to explore the form, colour, and texture.</p>
+    </aside>
+    <section id="canvas" aria-label="Generative artwork"></section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
+  <script src="src/sketch.js"></script>
+</body>
+</html>
