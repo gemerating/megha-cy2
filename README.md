@@ -29,7 +29,7 @@ A white particle whirlpool moves along the sheet and disperses beyond its edge. 
 - Put selected final PNGs in `outputs/final/`.
 - Add each image to `gallery.json` under `wip` or `final`, with a path and optional caption. Example: `{ "src": "docs/photos/wip/test-01.png", "caption": "First flowing field study" }`.
 - Longer project notes live in `docs/process.md`.
-- The public project information page is `press/`.
+- The public project information page, including a second live artwork and slider setup, is `press/`.
 
 ## Project structure
 
