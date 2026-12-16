@@ -2,22 +2,23 @@ async function loadArtworkGalleries() {
   const galleries = [
     { key: 'wip', element: document.getElementById('wip-gallery'), empty: 'The WIP image archive is taking shape.' },
     { key: 'final', element: document.getElementById('final-gallery'), empty: 'Finished images will be collected here.' }
-  ];
+  ].filter(gallery => gallery.element);
 
   try {
-    const response = await fetch('gallery.json');
+    const manifestPath = document.body.dataset.galleryManifest || 'gallery.json';
+    const response = await fetch(manifestPath);
     if (!response.ok) throw new Error(`Gallery list returned ${response.status}`);
     const data = await response.json();
 
     for (const gallery of galleries) {
-      renderGallery(gallery.element, data[gallery.key] || [], gallery.empty);
+      renderGallery(gallery.element, data[gallery.key] || [], gallery.empty, response.url);
     }
   } catch (error) {
     console.warn('Could not load the image galleries:', error);
   }
 }
 
-function renderGallery(container, items, emptyMessage) {
+function renderGallery(container, items, emptyMessage, manifestUrl) {
   container.replaceChildren();
   const pngs = items.filter(item => {
     const src = typeof item === 'string' ? item : item.src;
@@ -38,7 +39,7 @@ function renderGallery(container, items, emptyMessage) {
     figure.className = 'gallery-card';
 
     const image = document.createElement('img');
-    image.src = entry.src;
+    image.src = new URL(entry.src, manifestUrl).href;
     image.alt = entry.alt || entry.caption || 'Tzins artwork image';
     image.loading = 'lazy';
     image.decoding = 'async';

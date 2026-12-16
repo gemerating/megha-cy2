@@ -4,7 +4,7 @@ Computationally Yours, Tzins
 
 ## Open the microsite
 
-Open `index.html` through a local web server (for example, VS Code's Live Server extension). The site loads p5.js from a CDN, so an internet connection is needed. The page includes the interactive wave study, project description, generative process notes, and WIP/final image galleries.
+Open `index.html` through a local web server (for example, VS Code's Live Server extension). The site loads p5.js from a CDN, so an internet connection is needed. The microsite includes the interactive wave study, project story, process and iteration notes, manifesto, and WIP/final image galleries. The separate press page is at `press/index.html`.
 
 The sliders rebuild the current piece with the selected settings:
 
@@ -29,6 +29,7 @@ A white particle whirlpool moves along the sheet and disperses beyond its edge. 
 - Put selected final PNGs in `outputs/final/`.
 - Add each image to `gallery.json` under `wip` or `final`, with a path and optional caption. Example: `{ "src": "docs/photos/wip/test-01.png", "caption": "First flowing field study" }`.
 - Longer project notes live in `docs/process.md`.
+- The public project information page is `press/`.
 
 ## Project structure
 
