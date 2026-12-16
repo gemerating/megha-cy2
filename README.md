@@ -2,9 +2,9 @@
 
 Computationally Yours, Tzins
 
-## Run the wave study
+## Open the microsite
 
-Open `index.html` through a local web server (for example, VS Code's Live Server extension). The page loads p5.js from a CDN, so an internet connection is needed.
+Open `index.html` through a local web server (for example, VS Code's Live Server extension). The site loads p5.js from a CDN, so an internet connection is needed. The page includes the interactive wave study, project description, generative process notes, and WIP/final image galleries.
 
 The sliders rebuild the current piece with the selected settings:
 
@@ -23,14 +23,21 @@ The preview canvas is square. **Save 300 DPI JPG** exports the same composition 
 
 A white particle whirlpool moves along the sheet and disperses beyond its edge. Its particle size matches the sheet grain.
 
+## Add images to the galleries
+
+- Put work-in-progress PNGs in `docs/photos/wip/`.
+- Put selected final PNGs in `outputs/final/`.
+- Add each image to `gallery.json` under `wip` or `final`, with a path and optional caption. Example: `{ "src": "docs/photos/wip/test-01.png", "caption": "First flowing field study" }`.
+- Longer project notes live in `docs/process.md`.
+
 ## Project structure
 
 - `config/` — project configuration
 - `data/` — input data
 - `diagram/` — diagrams and visual models
-- `docs/photos/` — project documentation and photos
+- `docs/photos/wip/` — work-in-progress PNG images
 - `log/` — logs
-- `outputs/` — generated outputs
+- `outputs/final/` — selected final PNG images
 - `press/` — press and communication materials
 - `src/` — source code
 - `tests/` — tests

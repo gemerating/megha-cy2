@@ -3,64 +3,202 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11110f">
-  <title>TZINS — wave study</title>
+  <meta name="theme-color" content="#f3f0e7">
+  <meta name="description" content="Computationally Yours, Tzins — an evolving generative artwork and study of material memory.">
+  <title>Computationally Yours, Tzins</title>
   <style>
-    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #11110f; color: #e9e4d7; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; }
-    .layout { min-height: 100vh; display: grid; grid-template-columns: 285px minmax(0, 1fr); }
-    aside { padding: 28px 22px; background: #191916; border-right: 1px solid #38372f; }
-    h1 { margin: 0; font-size: 18px; letter-spacing: .13em; font-weight: 600; }
-    .subtitle { color: #999587; font-size: 12px; margin: 7px 0 28px; }
-    .actions { display: flex; gap: 8px; margin-bottom: 26px; }
-    button { border: 1px solid #827b68; background: #d7c99f; color: #171610; border-radius: 4px; padding: 9px 12px; font: inherit; font-size: 12px; cursor: pointer; }
-    button.secondary { background: transparent; color: #e9e4d7; border-color: #514f45; }
-    .control { margin: 0 0 22px; }
-    .control label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 9px; color: #d9d4c7; }
-    output { color: #cdbd8f; font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: #c9b783; }
-    .hint { margin-top: 30px; color: #928f83; line-height: 1.6; font-size: 11px; }
-    #canvas { min-width: 0; width: min(100%, 100vh); aspect-ratio: 1; height: auto; min-height: 0; align-self: center; justify-self: center; background: #0a0a0a; }
-    #canvas canvas { display: block; }
-    @media (max-width: 700px) {
-      .layout { grid-template-columns: 1fr; }
-      aside { border-right: 0; border-bottom: 1px solid #38372f; padding: 18px; }
-      .subtitle { margin-bottom: 16px; }
-      .actions { margin-bottom: 14px; }
-      .control { margin-bottom: 12px; }
-      .hint { display: none; }
-      #canvas { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; }
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f3f0e7;
+      color: #252923;
+      --coral: #e65540;
+      --cream: #e8ecc2;
+      --teal: #65a8a6;
+      --sage: #79896d;
+      --ink: #252923;
+      --paper: #f3f0e7;
+      --line: rgba(37, 41, 35, .18);
     }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; min-width: 320px; }
+    a { color: inherit; }
+    .site-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px clamp(20px, 5vw, 76px); border-bottom: 1px solid var(--line); }
+    .wordmark { color: var(--ink); font-size: 13px; font-weight: 750; letter-spacing: .14em; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
+    nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 24px; }
+    nav a { color: #555b50; font-size: 12px; text-decoration: none; }
+    nav a:hover, nav a:focus-visible { color: var(--coral); }
+    .hero { padding: clamp(54px, 9vw, 128px) clamp(20px, 10vw, 150px) 72px; max-width: 1440px; margin: auto; }
+    .eyebrow { margin: 0 0 18px; color: var(--sage); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { max-width: 920px; margin: 0; font-size: clamp(44px, 8.3vw, 112px); font-weight: 500; letter-spacing: -.075em; line-height: .95; }
+    h1 span { color: var(--coral); }
+    .hero-copy { max-width: 590px; margin: 28px 0 0; color: #5b6055; font-family: Georgia, serif; font-size: clamp(17px, 2vw, 22px); line-height: 1.55; }
+    .hero-link { display: inline-flex; margin-top: 28px; padding-bottom: 5px; border-bottom: 1px solid var(--sage); color: var(--ink); font-size: 12px; text-decoration: none; }
+    .section { padding: 82px clamp(20px, 7vw, 104px); border-top: 1px solid var(--line); }
+    .section-inner { max-width: 1280px; margin: auto; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 34px; }
+    .section-index { color: var(--coral); font-size: 11px; letter-spacing: .14em; }
+    h2 { margin: 0; font-size: clamp(28px, 4vw, 48px); font-weight: 500; letter-spacing: -.045em; }
+    h3 { margin: 0 0 12px; font-size: 17px; font-weight: 600; }
+    .section-intro { max-width: 640px; margin: -18px 0 32px; color: #656a60; font-family: Georgia, serif; font-size: 17px; line-height: 1.65; }
+    #artwork { background: #e9e6db; }
+    .artwork-layout { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); align-items: start; gap: 22px; }
+    .controls { max-height: min(72vh, 760px); overflow: auto; padding: 20px; border: 1px solid var(--line); background: rgba(255,255,255,.42); }
+    .controls h3 { margin-bottom: 5px; }
+    .controls-note { margin: 0 0 24px; color: #6a7064; font-size: 12px; line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    button { border: 1px solid var(--sage); background: var(--sage); color: #fff; border-radius: 2px; padding: 10px 12px; font: inherit; font-size: 11px; cursor: pointer; }
+    button.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+    button:hover { filter: brightness(.94); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .control { margin: 0 0 19px; }
+    .control label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #454a42; font-size: 11px; }
+    output { color: #597e70; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--teal); }
+    #canvas { width: 100%; aspect-ratio: 1; min-width: 0; align-self: start; background: #252923; }
+    #canvas canvas { display: block; }
+    .small-note { margin: 12px 0 0; color: #70756b; font-size: 11px; line-height: 1.5; }
+    .about-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .72fr); gap: clamp(32px, 8vw, 120px); }
+    .about-copy { max-width: 670px; color: #454a42; font-family: Georgia, serif; font-size: 18px; line-height: 1.75; }
+    .about-copy p:first-child { margin-top: 0; }
+    .quote { align-self: center; margin: 0; padding: 20px 0 20px 22px; border-left: 2px solid var(--coral); color: #5a6054; font-family: Georgia, serif; font-size: 21px; line-height: 1.55; }
+    .quote cite { display: block; margin-top: 16px; color: var(--sage); font-family: inherit; font-size: 12px; font-style: normal; }
+    #process { background: #e9e6db; }
+    .process-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+    .process-card { min-height: 200px; padding: 24px; background: #e9e6db; }
+    .process-card .number { display: block; margin-bottom: 28px; color: var(--coral); font-size: 12px; }
+    .process-card p { max-width: 330px; margin: 0; color: #62675d; font-family: Georgia, serif; font-size: 15px; line-height: 1.65; }
+    .palette { display: flex; gap: 8px; margin-top: 24px; }
+    .swatch { width: 27px; height: 27px; border: 1px solid rgba(0,0,0,.12); border-radius: 50%; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .gallery-card { margin: 0; }
+    .gallery-card img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #e5e1d4; }
+    .gallery-card figcaption { padding-top: 10px; color: #565c51; font-size: 12px; line-height: 1.5; }
+    .empty-gallery { grid-column: 1 / -1; min-height: 160px; display: grid; place-items: center; padding: 28px; border: 1px dashed rgba(37,41,35,.26); color: #74796f; font-family: Georgia, serif; font-size: 16px; text-align: center; }
+    #final-work { background: #e9e6db; }
+    .site-footer { display: flex; justify-content: space-between; gap: 24px; padding: 24px clamp(20px, 5vw, 76px); border-top: 1px solid var(--line); color: #686e63; font-size: 11px; }
+    @media (max-width: 800px) {
+      .site-header { align-items: flex-start; flex-direction: column; gap: 14px; }
+      nav { justify-content: flex-start; gap: 10px 18px; }
+      .artwork-layout { grid-template-columns: 1fr; }
+      .controls { max-height: none; order: 2; }
+      #canvas { order: 1; }
+      .about-grid { grid-template-columns: 1fr; gap: 28px; }
+      .process-grid { grid-template-columns: 1fr; }
+      .process-card { min-height: 0; }
+      .process-card .number { margin-bottom: 14px; }
+    }
+    @media (max-width: 560px) {
+      .hero { padding-top: 64px; }
+      .section { padding-top: 56px; padding-bottom: 56px; }
+      .section-head { align-items: flex-start; }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .site-footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
 </head>
 <body>
-  <main class="layout">
-    <aside aria-label="Artwork controls">
-      <h1>TZINS / WAVE STUDY</h1>
-      <p class="subtitle">Generative form · adjustable parameters</p>
-      <div class="actions">
-        <button id="new-piece" type="button">New piece</button>
-        <button id="save-image" class="secondary" type="button">Save 300 DPI JPG</button>
+  <header class="site-header">
+    <a class="wordmark" href="#top">Computationally Yours · Tzins</a>
+    <nav aria-label="Main navigation">
+      <a href="#artwork">Artwork</a>
+      <a href="#about">Press</a>
+      <a href="#process">Process</a>
+      <a href="#wip">WIP images</a>
+      <a href="#final-work">Final works</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="site-title">
+      <p class="eyebrow">A living study in material memory</p>
+      <h1 id="site-title">Computationally<br><span>Yours, Tzins.</span></h1>
+      <p class="hero-copy">A found plastiglomerate, imagined ten thousand years from now: carrying fragments of material history, human touch, and lives it can only partly remember.</p>
+      <a class="hero-link" href="#artwork">Enter the generative study ↓</a>
+    </section>
+
+    <section class="section" id="artwork" aria-labelledby="artwork-title">
+      <div class="section-inner">
+        <div class="section-head"><h2 id="artwork-title">Wave study</h2><span class="section-index">01 / INTERACTIVE ARTWORK</span></div>
+        <p class="section-intro">A moving surface shaped by a bounded wave system, colored with a four-part mineral palette, and animated as a continuous liquid field.</p>
+        <div class="artwork-layout">
+          <aside class="controls" aria-label="Artwork controls">
+            <h3>Shape the study</h3>
+            <p class="controls-note">Adjust the live piece, or make a new variation.</p>
+            <div class="actions">
+              <button id="new-piece" type="button">New piece</button>
+              <button id="save-image" class="secondary" type="button">Save 300 DPI JPG</button>
+            </div>
+            <div class="control"><label for="cycles">Wave cycles <output id="cycles-value">4</output></label><input id="cycles" type="range" min="4" max="5" step="1" value="4"></div>
+            <div class="control"><label for="size">Curve size <output id="size-value">150</output></label><input id="size" type="range" min="70" max="260" step="5" value="150"></div>
+            <div class="control"><label for="bend">Tangent bend <output id="bend-value">1.00</output></label><input id="bend" type="range" min="0.35" max="1.45" step="0.05" value="1"></div>
+            <div class="control"><label for="chrome">Liquid chrome <output id="chrome-value">72%</output></label><input id="chrome" type="range" min="0" max="100" step="1" value="72"></div>
+            <div class="control"><label for="field">Full-canvas liquid field <output id="field-value">72%</output></label><input id="field" type="range" min="0" max="100" step="1" value="72"></div>
+            <div class="control"><label for="flow-speed">Flow speed <output id="flow-speed-value">0.65×</output></label><input id="flow-speed" type="range" min="0.10" max="1.50" step="0.05" value="0.65"></div>
+            <div class="control"><label for="wave-opacity">Wave opacity <output id="wave-opacity-value">89%</output></label><input id="wave-opacity" type="range" min="0" max="100" step="1" value="89"></div>
+            <div class="control"><label for="fade">Blue fade begins <output id="fade-value">88%</output></label><input id="fade" type="range" min="50" max="98" step="1" value="88"></div>
+            <div class="control"><label for="grain">Grain density <output id="grain-value">20,000</output></label><input id="grain" type="range" min="0" max="100" step="1" value="50"></div>
+            <div class="control"><label for="grain-size">Grain size <output id="grain-size-value">0.22</output></label><input id="grain-size" type="range" min="0.02" max="0.60" step="0.01" value="0.22"></div>
+            <div class="control"><label for="grain-opacity">Grain opacity <output id="grain-opacity-value">89%</output></label><input id="grain-opacity" type="range" min="0" max="100" step="1" value="89"></div>
+            <div class="control"><label for="white-particles">White whirlpool density <output id="white-particles-value">6,000</output></label><input id="white-particles" type="range" min="0" max="20000" step="500" value="6000"></div>
+            <div class="control"><label for="white-opacity">White whirlpool opacity <output id="white-opacity-value">100%</output></label><input id="white-opacity" type="range" min="0" max="100" step="1" value="100"></div>
+            <p class="small-note">Drag the artwork to orbit the view. The image export is a 3,600 × 3,600 JPG with 300 DPI metadata.</p>
+          </aside>
+          <div id="canvas" aria-label="Animated generative artwork"></div>
+        </div>
       </div>
-      <div class="control"><label for="cycles">Wave cycles <output id="cycles-value">4</output></label><input id="cycles" type="range" min="4" max="5" step="1" value="4"></div>
-      <div class="control"><label for="size">Curve size <output id="size-value">150</output></label><input id="size" type="range" min="70" max="260" step="5" value="150"></div>
-      <div class="control"><label for="bend">Tangent bend <output id="bend-value">1.00</output></label><input id="bend" type="range" min="0.35" max="1.45" step="0.05" value="1"></div>
-      <div class="control"><label for="chrome">Liquid chrome <output id="chrome-value">72%</output></label><input id="chrome" type="range" min="0" max="100" step="1" value="72"></div>
-      <div class="control"><label for="field">Full-canvas liquid field <output id="field-value">72%</output></label><input id="field" type="range" min="0" max="100" step="1" value="72"></div>
-      <div class="control"><label for="flow-speed">Flow speed <output id="flow-speed-value">0.65×</output></label><input id="flow-speed" type="range" min="0.10" max="1.50" step="0.05" value="0.65"></div>
-      <div class="control"><label for="wave-opacity">Wave opacity <output id="wave-opacity-value">89%</output></label><input id="wave-opacity" type="range" min="0" max="100" step="1" value="89"></div>
-      <div class="control"><label for="fade">Blue fade begins <output id="fade-value">88%</output></label><input id="fade" type="range" min="50" max="98" step="1" value="88"></div>
-      <div class="control"><label for="grain">Grain density <output id="grain-value">20,000</output></label><input id="grain" type="range" min="0" max="100" step="1" value="50"></div>
-      <div class="control"><label for="grain-size">Grain size <output id="grain-size-value">0.22</output></label><input id="grain-size" type="range" min="0.02" max="0.60" step="0.01" value="0.22"></div>
-      <div class="control"><label for="grain-opacity">Grain opacity <output id="grain-opacity-value">89%</output></label><input id="grain-opacity" type="range" min="0" max="100" step="1" value="89"></div>
-      <div class="control"><label for="white-particles">White whirlpool density <output id="white-particles-value">6,000</output></label><input id="white-particles" type="range" min="0" max="20000" step="500" value="6000"></div>
-      <div class="control"><label for="white-opacity">White whirlpool opacity <output id="white-opacity-value">100%</output></label><input id="white-opacity" type="range" min="0" max="100" step="1" value="100"></div>
-      <p class="hint">Drag on the artwork to orbit the 3D view. Changes rebuild the same piece; “New piece” changes its seed. Use the sliders to explore the form, colour, and texture.</p>
-    </aside>
-    <section id="canvas" aria-label="Generative artwork"></section>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="section-inner">
+        <div class="section-head"><h2 id="about-title">About the project</h2><span class="section-index">02 / PRESS NOTES</span></div>
+        <div class="about-grid">
+          <div class="about-copy">
+            <p><em>Computationally Yours, Tzins</em> imagines a found plastiglomerate art object encountered far in the future. It is partly informed and partly assumed: a being made from materials with their own histories, trying to remember the people, gestures, and transformations that shaped it.</p>
+            <p>This digital study gives that uncertainty a moving form. A wave surface carries traces of touch and heat; its shifting color suggests a material that is still changing. The animation is an evolving interpretation of Tzins, rather than a fixed portrait.</p>
+          </div>
+          <blockquote class="quote">“I haven't fully forgotten but I also don't clearly remember.”<cite>— Tzins, from the project manifesto</cite></blockquote>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="process" aria-labelledby="process-title">
+      <div class="section-inner">
+        <div class="section-head"><h2 id="process-title">From matter to motion</h2><span class="section-index">03 / GENERATIVE MODEL & PROCESS</span></div>
+        <p class="section-intro">The model turns a set of material metaphors into parameters that can be moved, layered, and revised.</p>
+        <div class="process-grid">
+          <article class="process-card"><span class="number">01</span><h3>Material memory</h3><p>Plastiglomerate is a composite of different materials and histories. The project begins with an object that remembers in fragments, not as a complete archive.</p></article>
+          <article class="process-card"><span class="number">02</span><h3>Metaphors become structure</h3><p>Seashell geometry suggests accumulated growth; fingerprints suggest contact; pulsating lava suggests heat and change. These are working ideas for shaping the visual system.</p></article>
+          <article class="process-card"><span class="number">03</span><h3>Parameters stay open</h3><p>Wave cycles, curve size, bend, flow, color, and particle density remain adjustable. Each variation is a study of how the imagined material might behave.</p></article>
+        </div>
+        <div class="palette" aria-label="Artwork palette"><span class="swatch" style="background:#E65540" title="#E65540"></span><span class="swatch" style="background:#E8ECC2" title="#E8ECC2"></span><span class="swatch" style="background:#65A8A6" title="#65A8A6"></span><span class="swatch" style="background:#79896D" title="#79896D"></span></div>
+        <p class="small-note"><a href="docs/process.md">Read the longer process notes</a></p>
+      </div>
+    </section>
+
+    <section class="section" id="wip" aria-labelledby="wip-title">
+      <div class="section-inner">
+        <div class="section-head"><h2 id="wip-title">Work in progress</h2><span class="section-index">04 / WIP PNG ARCHIVE</span></div>
+        <p class="section-intro">Experiments, alternate forms, and in-between states from the making of the piece.</p>
+        <div class="gallery-grid" id="wip-gallery" aria-live="polite"><p class="empty-gallery">The WIP image archive is taking shape.</p></div>
+      </div>
+    </section>
+
+    <section class="section" id="final-work" aria-labelledby="final-title">
+      <div class="section-inner">
+        <div class="section-head"><h2 id="final-title">Selected final works</h2><span class="section-index">05 / FINAL PNG ARCHIVE</span></div>
+        <p class="section-intro">Resolved outputs from the generative study.</p>
+        <div class="gallery-grid" id="final-gallery" aria-live="polite"><p class="empty-gallery">Finished images will be collected here.</p></div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer"><span>Computationally Yours, Tzins</span><a href="#top">Back to top ↑</a></footer>
+
   <script src="https://cdn.jsdelivr.net/npm/p5@1.11.10/lib/p5.min.js"></script>
   <script src="src/sketch.js"></script>
+  <script src="src/site.js"></script>
 </body>
 </html>
